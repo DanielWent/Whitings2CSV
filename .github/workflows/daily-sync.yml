@@ -105,7 +105,9 @@ jobs:
         name: withings-sync-logs
         path: sync-debug.log
         retention-days: 5
-        if-no-files-found: ignore
 ```[cite: 11]
 
-Place this at `.github/workflows/daily-sync.yml` in the repository root and commit it to `main`[cite: 11].
+### Checks if `f20eb31` Still Fails
+* **Read the exact parser message:** In GitHub Actions, `failed: .github/workflows/daily-sync.yml #1255` indicates workflow YAML parsing/validation failed before a job ran; check the Actions run summary or commit status for the line number.
+* **Verify `permissions` placement:** Move `permissions: contents: write` under `jobs.sync` if your org/repo policy or linter rejects top-level placement alongside `on:`.
+* **Verify `if:` syntax:** Replace `steps.dst-filter.outputs.should_run == 'true' && always()` with `always() && steps.dst-filter.outputs.should_run == 'true'` if the validator flags the boolean ordering.
