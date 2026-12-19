@@ -1,12 +1,10 @@
----
 name: Daily Garmin Sync
 
 permissions:
   contents: write
 
-'on':
+on:
   schedule:
-    # Split into individual crons so we can identify the trigger time
     - cron: '0 5 * * *'
     - cron: '0 6 * * *'
     - cron: '0 7 * * *'
@@ -115,3 +113,7 @@ jobs:
           retention-days: 5
           if-no-files-found: ignore
 ```[cite: 11, 12, 13, 23]
+
+If the GitHub web UI still blocks saving with no YAML error:
+* Commit `.github/workflows/daily-sync.yml` via the **Upload files** button on the `.github/workflows` folder in GitHub (overwriting `daily-sync.yml`), or push from your local clone.
+* If it returns a 403/permission or branch-protection error, commit to a new branch and open a PR.
