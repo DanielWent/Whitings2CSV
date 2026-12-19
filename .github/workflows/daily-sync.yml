@@ -90,7 +90,7 @@ jobs:
         run: |
           set -o pipefail
           ls -la index.js .withings2gsheets 2>&1 | tee sync-debug.log || true
-          node index.js 2>&1 | tee -a sync-debug.log
+          node sync.js 2>&1 | tee -a sync-debug.log
 
       - name: Commit and Push Updated Tokens
         if: steps.dst-filter.outputs.should_run == 'true'
@@ -114,3 +114,4 @@ jobs:
           path: sync-debug.log
           retention-days: 5
           if-no-files-found: ignore
+```[cite: 11, 12, 13, 23]
