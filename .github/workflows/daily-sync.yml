@@ -1,15 +1,18 @@
+---
 name: Daily Garmin Sync
 
 permissions:
   contents: write
 
-on:
+'on':
   schedule:
+    # Split into individual crons so we can identify the trigger time
     - cron: '0 5 * * *'
     - cron: '0 6 * * *'
     - cron: '0 7 * * *'
     - cron: '0 8 * * *'
     - cron: '0 9 * * *'
+
   workflow_dispatch:
     inputs:
       profile:
@@ -38,21 +41,29 @@ on:
 jobs:
   sync:
     runs-on: ubuntu-latest
+
     steps:
       - name: Daylight Saving Time Filter
         id: dst-filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ]; then
+          if [ "$EVENT_NAME" = "schedule" ]; then
             IS_BST=$(TZ='Europe/London' date +%Z)
-            SCHEDULE="${{ github.event.schedule }}"
+
             if [ "$IS_BST" = "BST" ] && [ "$SCHEDULE" = "0 9 * * *" ]; then
+              echo "BST active. Skipping 09:00 UTC (10:00 BST) run."
               echo "should_run=false" >> "$GITHUB_OUTPUT"
             elif [ "$IS_BST" = "GMT" ] && [ "$SCHEDULE" = "0 5 * * *" ]; then
+              echo "GMT active. Skipping 05:00 UTC (05:00 GMT) run."
               echo "should_run=false" >> "$GITHUB_OUTPUT"
             else
+              echo "Scheduled time ($SCHEDULE) is in 06:00-09:00 UK window."
               echo "should_run=true" >> "$GITHUB_OUTPUT"
             fi
           else
+            echo "Manual trigger detected. Proceeding."
             echo "should_run=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -78,7 +89,7 @@ jobs:
           GDRIVE_CREDS: ${{ secrets.GDRIVE_CREDS }}
         run: |
           set -o pipefail
-          ls -la index.js .withings2gsheets 2>&1 | tee sync-debug.log || true
+          ls -la index.js sync.js .withings2gsheets 2>&1 | tee sync-debug.log || true
           node sync.js 2>&1 | tee -a sync-debug.log
 
       - name: Commit and Push Updated Tokens
@@ -88,8 +99,11 @@ jobs:
           git config --local user.name "GitHub Action"
           if [ -d ".withings2gsheets" ]; then
             git add .withings2gsheets
-            git commit -m "chore: Update Withings tokens and timestamps" || echo "No changes to commit"
+            git commit -m "chore: Update Withings tokens and timestamps" \
+              || echo "No changes to commit"
             git push
+          else
+            echo "No .withings2gsheets directory found; skipping commit."
           fi
 
       - name: Upload Sync Logs
@@ -98,6 +112,5 @@ jobs:
         with:
           name: withings-sync-logs
           path: sync-debug.log
-```[cite: 11, 23]
-
-If the web editor still disables **Commit changes** with no YAML squiggles, the block is outside the YAML text itself (for example, a workflow-scope/SSO restriction on the browser session, or an existing invalid file on `main` that needs a fresh **Add file** → `.github/workflows/daily-sync.yml` rather than editing the broken revision).
+          retention-days: 5
+          if-no-files-found: ignore
