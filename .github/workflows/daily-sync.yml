@@ -1,8 +1,5 @@
 name: Daily Garmin Sync
 
-permissions:
-  contents: write
-
 on:
   schedule:
     # Split into individual crons so we can identify the trigger time
@@ -40,6 +37,8 @@ on:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
     - name: Daylight Saving Time Filter
@@ -99,15 +98,13 @@ jobs:
         git push
 
     - name: Upload Sync Logs
-      if: steps.dst-filter.outputs.should_run == 'true' && always()
+      if: always() && steps.dst-filter.outputs.should_run == 'true'
       uses: actions/upload-artifact@v4
       with:
         name: withings-sync-logs
         path: sync-debug.log
         retention-days: 5
+        if-no-files-found: ignore
 ```[cite: 11]
 
-### Checks if `f20eb31` Still Fails
-* **Read the exact parser message:** In GitHub Actions, `failed: .github/workflows/daily-sync.yml #1255` indicates workflow YAML parsing/validation failed before a job ran; check the Actions run summary or commit status for the line number.
-* **Verify `permissions` placement:** Move `permissions: contents: write` under `jobs.sync` if your org/repo policy or linter rejects top-level placement alongside `on:`.
-* **Verify `if:` syntax:** Replace `steps.dst-filter.outputs.should_run == 'true' && always()` with `always() && steps.dst-filter.outputs.should_run == 'true'` if the validator flags the boolean ordering.
+If GitHub's web editor or commit check still rejects saving `.github/workflows/daily-sync.yml`, paste the exact validation error text from the UI (the file itself has no unclosed quotes or tab characters visible in the provided workflow).
