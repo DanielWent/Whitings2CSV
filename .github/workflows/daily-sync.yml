@@ -1,5 +1,8 @@
 name: Daily Garmin Sync
 
+permissions:
+  contents: write
+
 on:
   schedule:
     # Split into individual crons so we can identify the trigger time
@@ -45,7 +48,7 @@ jobs:
         if [ "${{ github.event_name }}" == "schedule" ]; then
           IS_BST=$(TZ='Europe/London' date +%Z)
           SCHEDULE="${{ github.event.schedule }}"
-          
+
           if [ "$IS_BST" == "BST" ] && [ "$SCHEDULE" == "0 9 * * *" ]; then
             echo "BST active. Skipping the 09:00 UTC (10:00 BST) scheduled run."
             echo "should_run=false" >> $GITHUB_OUTPUT
@@ -81,7 +84,9 @@ jobs:
         WITHINGS_CLIENT_ID: ${{ secrets.WITHINGS_CLIENT_ID }}
         WITHINGS_CLIENT_SECRET: ${{ secrets.WITHINGS_CLIENT_SECRET }}
         GDRIVE_CREDS: ${{ secrets.GDRIVE_CREDS }}
-      run: node index.js
+      run: |
+        set -o pipefail
+        node index.js 2>&1 | tee sync-debug.log
 
     - name: Commit and Push Updated Tokens
       if: steps.dst-filter.outputs.should_run == 'true'
@@ -99,3 +104,4 @@ jobs:
         name: withings-sync-logs
         path: sync-debug.log
         retention-days: 5
+        if-no-files-found: ignore
