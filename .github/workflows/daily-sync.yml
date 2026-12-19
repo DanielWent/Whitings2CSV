@@ -86,6 +86,7 @@ jobs:
         GDRIVE_CREDS: ${{ secrets.GDRIVE_CREDS }}
       run: |
         set -o pipefail
+        ls -la index.js .withings2gsheets
         node index.js 2>&1 | tee sync-debug.log
 
     - name: Commit and Push Updated Tokens
@@ -105,3 +106,6 @@ jobs:
         path: sync-debug.log
         retention-days: 5
         if-no-files-found: ignore
+```[cite: 11]
+
+Place this at `.github/workflows/daily-sync.yml` in the repository root and commit it to `main`[cite: 11].
